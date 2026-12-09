@@ -1,0 +1,64 @@
+{
+  "_doc": "Tunables for the pMarineViewer golden-screenshot tests. All coordinates are window-relative pixels of the 1000x750 viewer window.",
+
+  "mission_dir": "ivp/missions/s1_alpha",
+  "moos_file": "alpha.moos",
+  "bhv_file": "alpha.bhv",
+  "moos_port": 9100,
+  "xvfb_screen": "1280x1024x24",
+  "window": { "width": 1000, "height": 750 },
+
+  "_doc_overrides": "Per-app config lines for the generated test mission. An override replaces every existing line of the same param in that app's ProcessConfig block. pNodeReporter: crossfill_policy=local derives LAT/LON from NAV_X/Y, because the paused simulator keeps publishing the LAT/LON of where it froze after a USM_RESET.",
+  "overrides": {
+    "pMarineViewer": [
+      "gui_size            = small",
+      "stale_report_thresh = 100000",
+      "stale_remove_thresh = 100000",
+      "show_title_user     = false",
+      "show_title_mhash    = false",
+      "show_title_ip       = false"
+    ],
+    "pNodeReporter": [
+      "crossfill_policy = local"
+    ]
+  },
+
+  "_doc_clicks": "[x, y] or null to skip. appcast_* select the node/app shown in the appcast pane (otherwise the first APPCAST to arrive wins, which is a race).",
+  "clicks": {
+    "appcast_node": [30, 69],
+    "appcast_app": [190, 103],
+    "deploy": [941, 684]
+  },
+
+  "timing": {
+    "startup_timeout": 60,
+    "query_timeout": 30,
+    "settle_after_startup": 3.0,
+    "settle_after_click": 1.0,
+    "settle_before_capture": 2.5,
+    "stable_grab_interval": 0.5,
+    "stable_grab_tries": 20
+  },
+
+  "_doc_scenarios": "Executed in order after DEPLOY + sim freeze. Each one teleports the frozen vehicle (USM_RESET) and takes one screenshot <name>.png.",
+  "scenarios": [
+    { "name": "initial_view",        "pose": { "x": 0,  "y": -20, "heading": 180, "speed": 0 }, "wait_for": null },
+    { "name": "vehicle_moving",      "pose": { "x": 30, "y": -30, "heading": 108, "speed": 3 }, "wait_for": null },
+    { "name": "vehicle_at_waypoint", "pose": { "x": 60, "y": -40, "heading": 108, "speed": 0 }, "wait_for": "WPT_INDEX=1" }
+  ],
+
+  "_doc_masks": "Rects excluded from comparison. '*' applies to every image, other keys to the image of that name. Keep them minimal.",
+  "masks": {
+    "*": [
+      { "name": "time_field",        "x": 707, "y": 677, "w": 50, "h": 14 },
+      { "name": "nodes_ac_column",   "x": 60,  "y": 61,  "w": 36, "h": 17 },
+      { "name": "apps_ac_column",    "x": 258, "y": 61,  "w": 24, "h": 107 },
+      { "name": "pid_appcast_freq",  "x": 75,  "y": 234, "w": 50, "h": 14 }
+    ]
+  },
+
+  "_doc_thresholds": "Max allowed differing (unmasked) pixels per image. 'default' applies unless the image name has its own entry.",
+  "thresholds": {
+    "default": 0
+  }
+}

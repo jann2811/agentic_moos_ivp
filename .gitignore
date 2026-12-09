@@ -32,3 +32,9 @@ ivp/missions/*/*++
 ivp/missions/*/*~+
 *#
 mis
+.venv/
+tests/visual/.work/
+tests/visual/actual/*.png
+tests/visual/diff/*
+!tests/visual/diff/.gitkeep
+**/__pycache__/
