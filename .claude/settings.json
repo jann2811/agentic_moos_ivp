@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(./build.sh *)",
+      "Bash(./build-ivp.sh *)",
+      "Bash(./build-moos.sh *)",
+      "Bash(./build-check.sh)",
+      "Bash(./build-utests.sh)",
+      "Bash(make -C build/ivp *)",
+      "Bash(utest *)",
+      "Bash(./alltest.sh)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)"
+    ],
+    "ask": [
+      "Edit(/ivp/src/lib_marineview/**)",
+      "Edit(/ivp/src/app_alogview/**)",
+      "Edit(/ivp/src/app_geoview/**)"
+    ],
+    "deny": [
+      "Edit(/docs/licensing/**)",
+      "Bash(git push --force*)",
+      "Bash(git reset --hard*)"
+    ]
+  }
+}
