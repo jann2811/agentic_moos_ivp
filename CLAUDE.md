@@ -28,7 +28,6 @@ This repo is a fork (`github.com/jann2811/moos-ivp-gui`) for a course project (m
   - An end-to-end test: run a headless mission, simulate clicks (e.g. `xdotool`), and check the MOOS logs with `aloggrep`.
 - **Order of work:** build the test harness and layout checks first, before any layout change. Then go by risk level: (1) theme, (2) info and controls drawn inside the map, (3) new window layout. If (3) doesn't work out, keep the old layout, add only a toolbar strip, and report what broke and why.
 - **Main risk:** reworking `resizeWidgets()` (full screen, three InfoCast layouts, AppCast vs. RealmCast) can break layouts unnoticed, especially on macOS, which we can't fully test. OpenGL/FLTK display is unreliable on WSL2; fall back to Xvfb and the CI machines.
-- **Split (a guideline, the work overlaps):** Jann Heritier does the look (theme, fonts, anti-aliasing, scale bar, golden-screenshot and contrast tests). Maximilian von Neukirch does the interaction (vehicle info, toolbar/pan, zoom, shortcut help page, their unit and end-to-end tests).
 - **Later, optional:** a user study with 6–8 students doing the same tasks on the old and new GUI (e.g. "find vehicle X's speed"), measuring success rates, with SUS if time allows.
 
 ## Build
