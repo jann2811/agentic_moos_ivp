@@ -18,10 +18,13 @@
       "Edit(/ivp/src/lib_marineview/**)",
       "Edit(/ivp/src/app_alogview/**)",
       "Edit(/ivp/src/app_geoview/**)",
+      "Edit(/.claude/settings.json)",
       "Bash(git commit *)",
       "Bash(kill *)",
       "Bash(pkill *)",
-      "Bash(killall *)"
+      "Bash(killall *)",
+      "Edit(/tests/visual/siblings/golden/**)",
+      "Edit(/tests/visual/siblings/config.json)"
     ],
     "deny": [
       "Edit(/docs/licensing/**)",
@@ -31,7 +34,45 @@
       "Bash(kill * -- -*)",
       "Bash(kill -* -*)",
       "Bash(kill 0)",
-      "Bash(kill * 0)"
+      "Bash(kill * 0)",
+      "Edit(/.claude/hooks/**)",
+      "Bash(*--update-golden*)"
+    ]
+  },
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/siblings_guard.py\" prompt",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/siblings_guard.py\" pretool",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/siblings_guard.py\" stop",
+            "timeout": 1800
+          }
+        ]
+      }
     ]
   }
 }
