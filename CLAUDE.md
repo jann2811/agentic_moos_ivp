@@ -108,6 +108,8 @@ These three GUI apps are siblings. None of them depends on another, but all thre
 ### Missions
 `ivp/missions/` and `ivp/missions-minicourse/` hold runnable example missions. Each has a `.moos` file (process config), a `.bhv` file (helm behaviors) and a `launch.sh`. Run one with `cd ivp/missions/s1_alpha && ./launch.sh 10` (the number sets time warp; `--nogui` skips the viewer). Larger missions template their `.moos`/`.bhv` files through `nsplug`, which writes `targ_*` files. Generated logs and `targ_*` files are gitignored.
 
+**Stopping background processes** (Xvfb, pMarineViewer, MOOSDB, `pAntler`, mission processes): save each PID when you start it (`$!`) and stop only those PIDs. Never kill by process group (`kill -- -PGID`, `kill -9 -PGID`, `kill 0`): the group can include the Claude Code session itself, and killing it ends the session. `.claude/settings.json` denies these forms and asks before any `kill`/`pkill`/`killall`. To stop a mission, use `ktm` (kills only the MOOS processes) or the saved PIDs.
+
 ### Docker
 `docker/moos-ivp/Dockerfile` builds a min-robot image and `docker/moos-ivp-gui/Dockerfile` a GUI image. CI builds both for amd64 and arm64 and pushes them on `main` and on tags.
 

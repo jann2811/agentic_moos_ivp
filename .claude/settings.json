@@ -17,12 +17,21 @@
     "ask": [
       "Edit(/ivp/src/lib_marineview/**)",
       "Edit(/ivp/src/app_alogview/**)",
-      "Edit(/ivp/src/app_geoview/**)"
+      "Edit(/ivp/src/app_geoview/**)",
+      "Bash(git commit *)",
+      "Bash(kill *)",
+      "Bash(pkill *)",
+      "Bash(killall *)"
     ],
     "deny": [
       "Edit(/docs/licensing/**)",
       "Bash(git push --force*)",
-      "Bash(git reset --hard*)"
+      "Bash(git reset --hard*)",
+      "Bash(kill -- -*)",
+      "Bash(kill * -- -*)",
+      "Bash(kill -* -*)",
+      "Bash(kill 0)",
+      "Bash(kill * 0)"
     ]
   }
 }
