@@ -2,7 +2,7 @@
 
 [MOOS-IvP](https://moos-ivp.org/) is a set of open source C++ modules for providing autonomy on robotic platforms, in particular autonomous marine vehicles.
 
-## From clean clone to code
+## From clean clone to code (written by Claud Opus 5.5)
 
 This repository is a fork of MOOS-IvP in which we modernise the pMarineViewer GUI and add GUI tests. The goal and
 the acceptance criteria are in [SPEC.md](./SPEC.md). This section takes you from an empty machine to your first
