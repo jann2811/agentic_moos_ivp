@@ -5,7 +5,8 @@
 What the coding agent (Claude Code) may do in this repo, and why. The rules live in
 `.claude/settings.json`, which can't hold comments, so the reasons are written down here.
 State: commit 7230325e5 plus the rules added on 2026-12-11 (force push, discarding work, pMarineViewer goldens)
-and 2026-12-12 (`ask` for all of `tests/visual/`, replacing the four rules for goldens and configs).
+and 2026-12-12 (`ask` for all of `tests/visual/`, replacing the four rules for goldens and configs; `allow` for the two
+screenshot test runners; `utest` and `alltest.sh` moved from `allow` to `ask`; `deny` for `sudo`, `curl` and `wget`, and for key files, `~/.bashrc` and the Windows drives).
 
 **How the rules work.** `deny` beats `ask`, and `ask` beats `allow`. Anything not listed falls back to
 the session's permission mode: normally the agent asks; in auto mode a classifier decides. `Edit(...)`
@@ -16,7 +17,8 @@ look the same) a second time, on the result instead of the command.
 
 ## allow: runs without asking (12)
 
-All of them are read-only or build/test only, so they are cheap to run without asking.
+All of them are read-only or build/test only, so they are cheap to run without asking. "Build/test only" isn't harmless, though:
+builds and tests execute code that the agent may have just edited (see "Known gaps").
 
 | Rule | Why |
 |---|---|
@@ -26,14 +28,14 @@ All of them are read-only or build/test only, so they are cheap to run without a
 | `Bash(./build-check.sh)` | Read-only: lists missing libs/apps after a build. Same step as CI. |
 | `Bash(./build-utests.sh)` | Builds the unit testers into `build-utests/` and `bin/`. Same step as CI. |
 | `Bash(make -C build/ivp *)` | Rebuilds a single target (`pMarineViewer`, `alogview`, …); much faster than a full build. |
-| `Bash(utest *)` | Runs one unit-test `cases.utf` file. Read-only. |
-| `Bash(./alltest.sh)` | Runs all unit tests (CI step). Read-only. |
 | `Bash(git status *)` | Read-only. The agent must know the worktree state before it edits. |
 | `Bash(git diff *)` | Read-only. Needed to check its own changes and the A8 `git diff main -- …` check. |
 | `Bash(git log *)` | Read-only history. |
 | `Bash(git show *)` | Read-only: one commit or file version. |
+| `Bash(tests/visual/run.sh *)` | pMarineViewer screenshot test (SPEC A1), run after every GUI change, so a prompt each time would only slow us down. A normal run writes only to gitignored folders. `--update-golden` stays denied, because `deny` beats `allow`. |
+| `Bash(tests/visual/siblings/run.sh *)` | Same for alogview and geoview (A8). One mode does write a tracked file: `--make-fixture` regenerates `fixtures/s1_alpha.alog`. That shows up in `git status`, and the hook names it. |
 
-## ask: a human confirms each time (15)
+## ask: a human confirms each time (17)
 
 Allowed in principle, but each call changes something that is hard to undo or has to stay the same.
 
@@ -54,8 +56,10 @@ Allowed in principle, but each call changes something that is hard to undo or ha
 | `Bash(git restore *)` | The newer spelling of `git checkout -- <file>`. |
 | `Bash(rm -r*)` | Recursive delete (`rm -rf`, `rm -r -f`). One wrong path removes work that isn't in git. |
 | `Bash(rm -fr*)` | Same, with the flags the other way round. |
+| `Bash(utest *)` | Runs one unit-test `cases.utf` file, and with it whatever command that file names in `cmd=`. A human checks the file first. |
+| `Bash(*alltest.sh*)` | `ivp/src_unit_tests/alltest.sh` runs all IvP unit tests (CI step) through `utest`, so the same applies. The pattern matches the script however it is called. |
 
-## deny: never, not even when asked in a session (15)
+## deny: never, not even when asked in a session (25)
 
 Edit `settings.json` yourself if you really need one of these.
 
@@ -75,7 +79,17 @@ Edit `settings.json` yourself if you really need one of these.
 | `Bash(kill 0)` | Signals the whole current process group, including Claude Code. |
 | `Bash(kill * 0)` | Same, with a signal (`kill -9 0`). |
 | `Edit(/.claude/hooks/**)` | The guard hook must not be weakened by the agent it guards. A human edits it. |
-| `Bash(*--update-golden*)` | Regenerating goldens would turn any visual change into the new "expected" look. Only a human runs it, in a commit of its own (SPEC rule). Covers both `run.sh` scripts. |
+| `Bash(*--update-golden*)` | Regenerating goldens would turn any visual change into the new "expected" look. Only a human runs it, each of us on our own machine (SPEC rule). Covers both `run.sh` scripts. |
+| `Bash(sudo *)` | Root can change the whole machine, not just this repo, and git can't undo that. The agent never needs to type it: a human installs packages. No script in `tests/` calls it either. |
+| `Bash(curl *)` | Could send code or logs out, or download something and run it. No build or test step calls it directly. |
+| `Bash(wget *)` | Same as `curl`; without this rule it would be the obvious way around it. |
+| `Read(~/.ssh/**)` | Holds the private SSH key, which can push to our GitHub repo without a password prompt. The agent never needs to see it; `git` reads it by itself. |
+| `Read(~/.claude.json)` | Holds the Gemini API key in plain text. Added after the agent printed that key into its session log on 2026-12-12; the key has been replaced. |
+| `Read(~/.claude/.credentials.json)` | Holds the Claude login. |
+| `Read(//mnt/**)` | The Windows drives (`C:` and others) with private files that have nothing to do with this project. |
+| `Edit(~/.ssh/**)` | A changed key or SSH config could lock us out or send pushes to another server. |
+| `Edit(~/.bashrc)` | Runs in every new terminal, so a line added there would keep running after the session. `tests/visual/run.sh` also runs a part of it. |
+| `Edit(//mnt/**)` | Nothing in this project belongs on the Windows drives, and git can't undo changes there. |
 
 ## Hook: `.claude/hooks/siblings_guard.py`
 
@@ -88,11 +102,11 @@ Settings rules mostly see the command text. The hook looks at what actually chan
 **What it watches:**
 
 - Sources: all `ivp/src/lib_*`, `app_alogview`, `app_geoview` and `ivp/src/CMakeLists.txt`.
-- Test and setup files: `tests/visual/`, `.claude/hooks/` and `.claude/settings.json`. If one of these changed, the message to the user names it. That exposes the "make the test pass by changing the test" shortcut, but only after the fact.
+- Test and setup files: `tests/visual/` (including the goldens, although they are gitignored), `.claude/hooks/` and `.claude/settings.json`. If one of these changed, the message to the user names it. That exposes the "make the test pass by changing the test" shortcut, but only after the fact.
 
 **Kill switch.** `SIBLINGS_GUARD_DISABLE=1` in the environment Claude Code is started with. Only someone who starts the session can set it. Nothing in a prompt or in pasted text can switch the hook off.
 
-**Changing a watched file on purpose.** For an intended visual change, a human looks at the diff images and runs `run.sh --update-golden`. A human also edits the hook itself, because `Edit(/.claude/hooks/**)` is denied.
+**Changing a watched file on purpose.** For an intended visual change, a human looks at the diff images and runs `run.sh --update-golden`. The hook notices the new goldens and tests again at the end of the next turn. A human also edits the hook itself, because `Edit(/.claude/hooks/**)` is denied.
 
 **Why not stricter.** The first version (about 650 lines of code) also blocked edits and reverted changes automatically. We replaced it on 2026-12-12 with about 70 lines, because testing showed that it skipped the check after a branch switch, could revert the user's own golden update, and didn't notice changes in `lib_geometry`. The price is that bad changes now have to be undone by hand. The important thing is though, that changes cannot reain unseen.
 
@@ -104,8 +118,10 @@ The rules match command text, so these get through today:
 
 | Gap | Example that gets through | Proposed fix |
 |---|---|---|
-| Force push from outside the agent's rules | A force push from a shell script, or from `bash -c "git push -f"` | Branch protection on `main` on GitHub: it holds whatever tool pushes. |
-| Test files changed through Bash | A Python script that overwrites a golden, `config.json`, `compare.py` or `run.sh`; the `Edit(...)` rule may not see it | Accepted: the hook names the changed files at the end of the turn, and they show up in review before a commit. |
+| Force push from outside the agent's rules | A force push from a shell script, or from `bash -c "git push -f"` | Done for `main`: branch protection on GitHub is on, and it holds whatever tool pushes. Other branches are not covered. |
+| Test files changed through Bash | A Python script that overwrites `config.json`, `compare.py` or `run.sh`; the `Edit(...)` rule may not see it | Accepted: the hook names the changed files at the end of the turn, and they show up in review before a commit. |
+| Goldens changed through Bash | A Python script that overwrites a golden. Since 2026-12-12 the goldens are local and gitignored, so the change doesn't show up in `git status` or in review | Accepted: the hook watches the goldens and names the changed ones at the end of the turn. That message is the only sign, so it has to be read. |
 | Hook switched off through Bash | A script that overwrites `.claude/hooks/siblings_guard.py` or removes its entry from `settings.json`. The hook can't report that it was disabled itself | Accepted: both files are in git, so the change shows up in `git status` and in review. |
-| `sudo` and network not covered | `tests/visual/run.sh` calls `sudo mount`; `curl`/`wget` could send code out | Ask for `Bash(sudo *)`; ask for `Bash(curl *)` and `Bash(wget *)`. Remove `sudo` from `run.sh` (as `siblings/run.sh` already does). |
-| Our own test runners need a prompt each time | `tests/visual/run.sh`, `tests/visual/siblings/run.sh` | Allow both: they write only to gitignored output folders, and `--update-golden` stays denied. |
+| `sudo` inside a script | A script that calls `sudo`. The `sudo` rule only sees the command the agent types | Done for our own scripts: `tests/visual/run.sh` no longer calls `sudo mount` (2026-12-12). It starts Xvfb without the file socket, as `siblings/run.sh` does. |
+| Network access other than `curl` and `wget` | A Python script that opens a connection | Accepted: the rules only match command text, so they can't stop this. |
+

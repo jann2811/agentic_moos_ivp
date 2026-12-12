@@ -33,6 +33,7 @@ def git(*args):
 def hashes(pathspecs):
     """{path: content hash} of tracked and new files, without ignored ones."""
     names = git("ls-files", "-z", "-co", "--exclude-standard", "--", *pathspecs).split("\0")
+    names += map(str, Path("tests/visual").glob("**/golden/*.png"))   # gitignored, but they judge the result
     return {n: hashlib.sha1(Path(n).read_bytes()).hexdigest() for n in names if n and Path(n).is_file()}
 
 

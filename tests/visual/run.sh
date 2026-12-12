@@ -37,16 +37,6 @@ if [ ! -x "$REPO/bin/pMarineViewer" ]; then
     exit 2
 fi
 
-#---------------------------------------------------------------
-# 1b. WSLg mounts /tmp/.X11-unix read-only. Xvfb then cannot create
-#     its socket and retries forever, so make it writable (until the
-#     next WSL restart).
-#---------------------------------------------------------------
-if [ -d /tmp/.X11-unix ] && [ ! -w /tmp/.X11-unix ]; then
-    echo "/tmp/.X11-unix is read-only (WSLg) - remounting it read-write for Xvfb (sudo)"
-    sudo mount -o remount,rw /tmp/.X11-unix || exit 2
-fi
-
 set -euo pipefail
 
 #---------------------------------------------------------------

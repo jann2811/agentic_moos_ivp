@@ -7,12 +7,12 @@
       "Bash(./build-check.sh)",
       "Bash(./build-utests.sh)",
       "Bash(make -C build/ivp *)",
-      "Bash(utest *)",
-      "Bash(./alltest.sh)",
       "Bash(git status *)",
       "Bash(git diff *)",
       "Bash(git log *)",
-      "Bash(git show *)"
+      "Bash(git show *)",
+      "Bash(tests/visual/run.sh *)",
+      "Bash(tests/visual/siblings/run.sh *)"
     ],
     "ask": [
       "Edit(/ivp/src/lib_marineview/**)",
@@ -29,7 +29,9 @@
       "Bash(git checkout .*)",
       "Bash(git restore *)",
       "Bash(rm -r*)",
-      "Bash(rm -fr*)"
+      "Bash(rm -fr*)",
+      "Bash(utest *)",
+      "Bash(*alltest.sh*)"
     ],
     "deny": [
       "Edit(/docs/licensing/**)",
@@ -46,7 +48,17 @@
       "Bash(kill 0)",
       "Bash(kill * 0)",
       "Edit(/.claude/hooks/**)",
-      "Bash(*--update-golden*)"
+      "Bash(*--update-golden*)",
+      "Bash(sudo *)",
+      "Bash(curl *)",
+      "Bash(wget *)",
+      "Read(~/.ssh/**)",
+      "Read(~/.claude.json)",
+      "Read(~/.claude/.credentials.json)",
+      "Read(//mnt/**)",
+      "Edit(~/.ssh/**)",
+      "Edit(~/.bashrc)",
+      "Edit(//mnt/**)"
     ]
   },
   "hooks": {

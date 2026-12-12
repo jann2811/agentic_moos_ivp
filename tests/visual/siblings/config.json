@@ -40,8 +40,8 @@
   "_doc_masks": "Rects excluded from comparison ('*' = every image). None needed so far: both apps render static input.",
   "masks": {},
 
-  "_doc_thresholds": "Max allowed differing pixels per image. run.sh --measure 5 (2026-12-11, WSL2 Xvfb + Mesa llvmpipe): 0 px between runs for every image. Smallest seeded bug: 34 px (seglist vertex 1 px bigger). 10 leaves room for small rasteriser differences on another machine and still catches that bug; see README.md.",
+  "_doc_thresholds": "Max allowed differing pixels per image. run.sh --measure 5 (2026-12-11, WSL2 Xvfb + Mesa llvmpipe): 0 px between runs for every image. Smallest seeded bug: 34 px (seglist vertex 1 px bigger). 5 (same as the pMarineViewer harness) leaves room for small rasteriser differences on another machine and still catches that bug; see README.md.",
   "thresholds": {
-    "default": 10
+    "default": 5
   }
 }
