@@ -54,34 +54,34 @@ image and start view from `REGION_INFO` and overrides `--zoom/--panx/--pany` wit
 
 ## Claude Code hook (`.claude/hooks/siblings_guard.py`)
 
-Registered in `.claude/settings.json`. It keeps a Claude Code agent from changing the look of alogview/geoview by accident.
+A Stop hook, registered in `.claude/settings.json`. It tells Claude and you when alogview or geoview no longer look the same. It never changes or reverts a file.
 
-- **UserPromptSubmit:** takes a snapshot of the worktree, including your own uncommitted and untracked files. The snapshot is a git tree built with a private index and object store in `.git/visual-guard/`, so your index, stash and refs are not touched.
-- **PreToolUse:** refuses agent edits to `golden/`, `config.json`, `run.sh`, `capture.py`, `fixtures/`, `make_alog_fixture.py` and `.claude/hooks/`, and refuses `--update-golden`.
-- **Stop (end of each turn):** diffs the worktree against the snapshot. If anything under `ivp/src/lib_marineview/`, `ivp/src/app_alogview/` or `ivp/src/app_geoview/` changed, it runs `run.sh --rebuild`. This takes about 30 s, mostly build time. The test runs from the copy of the harness, goldens and `../compare.py` taken at the start of the turn, so editing them does not help. Changes elsewhere, e.g. `ivp/src/pMarineViewer/`, never trigger it. Any agent change to the protected files above is reverted.
-  - exit 0: passes; you see a short note.
-  - exit 1, change not declared: the agent's changes of this turn in those three folders are reverted to the snapshot. Your own earlier edits survive byte for byte. Files the agent created are deleted, and files it deleted come back. Claude is told why: diff images in `diff/` and `diff/report.json`.
-  - exit 1, change declared: nothing is reverted. Claude is told once and has to tell you which images changed.
-  - exit 2 (build, capture or setup failure): nothing is reverted. Claude is told once, with the compiler errors or log tail. After that it may stop, and you get a warning that the change is UNVERIFIED.
+When Claude ends a turn, the hook compares the watched files with the last version that passed. If they differ, it runs `run.sh --rebuild` (about 20-30 s, longer if a lot has to be rebuilt).
 
-**Declare an intended change** with a line in *your* prompt. The agent cannot do this itself.
-```
-visual-scope: ivp/src/lib_marineview/            # dirs, files or globs; several separated by spaces
-visual-scope: none                               # clear it
-```
-The scope lasts for the whole session. To let the agent touch protected files, the entry has to point inside them, e.g. `visual-scope: tests/visual/siblings/golden/`. `all` and `tests/` never unlock them. `--update-golden` stays denied by `.claude/settings.json`, so run it yourself.
+- **Watched sources:** every `ivp/src/lib_*`, `app_alogview`, `app_geoview` and `ivp/src/CMakeLists.txt`. Changes in `ivp/src/pMarineViewer/` never trigger it.
+- **Watched test files:** `tests/visual/`, `.claude/hooks/` and `.claude/settings.json`. If one of these changed, the message names it, so you can check that you wanted it.
 
-**Restore rejected changes.** The agent's version of every reverted file is saved under `.git/visual-guard/runs/<RUN_ID>/rejected/`. The block message names the run, and the agent is not allowed to run the restore itself:
+| `run.sh` | What happens |
+|---|---|
+| 0, pass | You see a short note. This state becomes the new "last pass". |
+| 1, visual difference | Claude is told once, with the changed files and the result table. It fixes its mistake, or tells you which images changed if you asked for the change. You see a warning after every turn until it passes. |
+| 2, could not run | Same, with the build or setup error. The look is UNVERIFIED. The test is tried again at the next turn. |
+
+**Accept an intended change:** look at `diff/`, then run `run.sh --update-golden` yourself. `.claude/settings.json` denies it to Claude.
+
+**First use on a machine:** the first turn runs the test once. If it has never passed there (e.g. other fonts, see Limits above), the hook only warns you and doesn't blame Claude.
+
+**Switch it off:** start Claude with `SIBLINGS_GUARD_DISABLE=1 claude`.
+
+**Test the hook** (a few seconds, uses throwaway repos and a fake `run.sh`):
 ```bash
-python3 .claude/hooks/siblings_guard.py status            # scope, pending changes, recent runs
-python3 .claude/hooks/siblings_guard.py restore <RUN_ID>  # put the rejected versions back
+python3 tests/hooks/test_siblings_guard.py
 ```
-
-**Disable temporarily:** write `visual-guard: off` in a prompt (back on with `visual-guard: on`), start Claude with `SIBLINGS_GUARD_DISABLE=1 claude`, or remove the three `siblings_guard.py` entries under `hooks` in `.claude/settings.json`.
 
 **Limits:**
-- It only runs on Linux. On macOS it warns that the change is UNVERIFIED.
-- Changes you make in an editor *during* a turn, in those folders, are treated as the agent's. Files that change while the test runs are not reverted.
-- If the turn is interrupted with Esc, no Stop happens. The snapshot is kept and checked at the next Stop.
-- Ignored files (`build/`, `bin/`) are not snapshotted. After a revert, `bin/alogview` and `bin/geoview` are stale until rebuilt.
-- Bash detection in PreToolUse is heuristic. The Stop-time revert of protected files and the trusted harness copy are the real guarantee. A Bash edit of the hook is caught only if it leaves the hook's `main()` intact; in that case the start-of-turn version runs. `.claude/settings.json` itself is not protected.
+- It can't tell who made a change: you, Claude or a `git pull`. It only lists the files that differ from the last pass.
+- It reports changes to goldens and test files, but doesn't prevent them. Prevention is up to the permission rules in `.claude/settings.json`.
+- MOOSGeodesy is not watched, because `run.sh --rebuild` doesn't rebuild it.
+- After a change is undone, `bin/alogview` and `bin/geoview` are stale until rebuilt: `make -C build/ivp alogview geoview`.
+- While background tasks are running, the check is postponed to a later turn.
+- The screenshots only work on Linux. On macOS the result is always UNVERIFIED.

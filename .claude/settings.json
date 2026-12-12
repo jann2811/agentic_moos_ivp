@@ -23,12 +23,22 @@
       "Bash(kill *)",
       "Bash(pkill *)",
       "Bash(killall *)",
-      "Edit(/tests/visual/siblings/golden/**)",
-      "Edit(/tests/visual/siblings/config.json)"
+      "Edit(/tests/visual/**)",
+      "Bash(git clean *)",
+      "Bash(git checkout -- *)",
+      "Bash(git checkout .*)",
+      "Bash(git restore *)",
+      "Bash(rm -r*)",
+      "Bash(rm -fr*)"
     ],
     "deny": [
       "Edit(/docs/licensing/**)",
       "Bash(git push --force*)",
+      "Bash(git push * --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * -f*)",
+      "Bash(git push *+*)",
+      "Bash(git -C *)",
       "Bash(git reset --hard*)",
       "Bash(kill -- -*)",
       "Bash(kill * -- -*)",
@@ -40,29 +50,6 @@
     ]
   },
   "hooks": {
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/siblings_guard.py\" prompt",
-            "timeout": 30
-          }
-        ]
-      }
-    ],
-    "PreToolUse": [
-      {
-        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/siblings_guard.py\" pretool",
-            "timeout": 10
-          }
-        ]
-      }
-    ],
     "Stop": [
       {
         "hooks": [
