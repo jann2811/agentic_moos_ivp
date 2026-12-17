@@ -18,6 +18,7 @@ Must run in the environment set up by `moosivp GUI` (run.sh takes care of it).
 import argparse
 import os
 import re
+import select
 import shutil
 import signal
 import subprocess
@@ -32,6 +33,7 @@ import compare
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 WORK = HERE / ".work"
+XVFB_READY_TIMEOUT = 10.0   # s to wait for Xvfb's -displayfd answer per display
 
 MOOS_TOOLS = ["pAntler", "MOOSDB", "pMarineViewer", "uSimMarineV22", "pHelmIvP",
               "pNodeReporter", "uPokeDB", "uQueryDB"]
@@ -122,6 +124,21 @@ def build_mission(cfg, mission_dir):
 # ---------------------------------------------------------------------------
 # Process management
 # ---------------------------------------------------------------------------
+def read_line(fd, timeout):
+    """One line from fd, without the newline. '' on EOF, None on timeout."""
+    deadline = time.time() + timeout
+    buf = b""
+    while b"\n" not in buf:
+        left = deadline - time.time()
+        if left <= 0 or not select.select([fd], [], [], left)[0]:
+            return None
+        chunk = os.read(fd, 64)
+        if not chunk:
+            break
+        buf += chunk
+    return buf.decode(errors="replace").strip()
+
+
 class Session:
     """Owns Xvfb + the MOOS community; tears both down reliably."""
 
@@ -138,18 +155,35 @@ class Session:
 
     # -- setup ---------------------------------------------------------------
     def start_xvfb(self):
-        rfd, wfd = os.pipe()
-        self.xvfb = subprocess.Popen(
-            ["Xvfb", "-displayfd", str(wfd), "-screen", "0", self.cfg["xvfb_screen"],
-             "-nolisten", "tcp", "+extension", "GLX", "-noreset"],
-            pass_fds=(wfd,), stdout=subprocess.DEVNULL,
-            stderr=open(WORK / "xvfb.log", "w"), start_new_session=True)
-        os.close(wfd)
-        with os.fdopen(rfd) as f:
-            num = f.readline().strip()
-        if not num:
-            raise CaptureError(f"Xvfb failed to start, see {WORK / 'xvfb.log'}")
-        self.display = f":{num}"
+        # Same approach as siblings/capture.py. WSLg mounts /tmp/.X11-unix
+        # read-only. On Linux, X clients also connect through the abstract
+        # socket, so skip the file socket instead of remounting with sudo.
+        # Without the file socket, Xvfb's own display search does not see
+        # displays that are in use (WSLg's :0), so try numbers from :90 up
+        # ourselves. With an explicit number, -displayfd reports it once the
+        # server accepts connections (empty if taken).
+        no_unix = sys.platform.startswith("linux") and not os.access("/tmp/.X11-unix", os.W_OK)
+        for num in range(90, 200):
+            if Path(f"/tmp/.X{num}-lock").exists() or Path(f"/tmp/.X11-unix/X{num}").exists():
+                continue
+            rfd, wfd = os.pipe()
+            cmd = ["Xvfb", f":{num}", "-displayfd", str(wfd), "-screen", "0",
+                   self.cfg["xvfb_screen"], "-nolisten", "tcp", "+extension", "GLX", "-noreset"]
+            if no_unix:
+                cmd += ["-nolisten", "unix"]
+            self.xvfb = subprocess.Popen(cmd, pass_fds=(wfd,), stdout=subprocess.DEVNULL,
+                                         stderr=open(WORK / "xvfb.log", "w"), start_new_session=True)
+            os.close(wfd)
+            ready = read_line(rfd, XVFB_READY_TIMEOUT)
+            os.close(rfd)
+            if ready:
+                self.display = f":{ready}"
+                break
+            if ready is None:
+                log(f"Xvfb :{num} gave no answer within {XVFB_READY_TIMEOUT:.0f} s - trying the next display")
+            self.stop_xvfb()    # display taken after all (or Xvfb hangs) - try the next one
+        else:
+            raise CaptureError(f"could not start Xvfb on :90-:199, see {WORK / 'xvfb.log'}")
 
         env = dict(os.environ)
         env["DISPLAY"] = self.display
@@ -208,15 +242,18 @@ class Session:
             time.sleep(1.5)
         if self.antler and self.antler.poll() is None:
             os.killpg(self.antler.pid, signal.SIGKILL)
+        self.stop_xvfb()
+        leftovers = self._mission_pids()
+        if leftovers:
+            log(f"WARNING: processes still running in {self.mission_dir}: {leftovers}")
+
+    def stop_xvfb(self):
         if self.xvfb and self.xvfb.poll() is None:
             self.xvfb.terminate()
             try:
                 self.xvfb.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 self.xvfb.kill()
-        leftovers = self._mission_pids()
-        if leftovers:
-            log(f"WARNING: processes still running in {self.mission_dir}: {leftovers}")
 
     # -- MOOS helpers --------------------------------------------------------
     def _run(self, cmd, timeout):

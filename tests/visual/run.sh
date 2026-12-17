@@ -15,19 +15,26 @@ HERE="$(cd "$(dirname "$0")" && pwd -P)"
 REPO="$(cd "$HERE/../.." && pwd -P)"
 
 #---------------------------------------------------------------
-# 1. MOOS-IvP environment: always `moosivp GUI`.
-#    moosivp is a function from ~/.bashrc, which a script does not
-#    read; load just that function, then call it.
+# 1. MOOS-IvP environment: this repo's build must come first.
+#    Use `moosivp GUI` if ~/.bashrc defines it (a script does not
+#    read ~/.bashrc, so load just that function); otherwise set
+#    MOOSIVP_HOME and PATH directly.
 #---------------------------------------------------------------
-if [ "$(realpath "${MOOSIVP_HOME:-/nonexistent}" 2>/dev/null)" != "$REPO" ]; then
+if [ "$(realpath "${MOOSIVP_HOME:-/nonexistent}" 2>/dev/null)" != "$REPO" ] ||
+   [ "$(command -v pAntler)" != "$REPO/bin/pAntler" ]; then
     if ! declare -F moosivp >/dev/null; then
         eval "$(sed -n '/^moosivp()/,/^}/p' "$HOME/.bashrc")"
     fi
-    if ! declare -F moosivp >/dev/null; then
-        echo "ERROR: moosivp function not found in ~/.bashrc - run 'moosivp GUI' first." >&2
-        exit 2
+    if declare -F moosivp >/dev/null; then
+        moosivp GUI || exit 2
+    else
+        export MOOSIVP_HOME="$REPO"
+        export PATH="$REPO/bin:$PATH"
     fi
-    moosivp GUI || exit 2
+fi
+if [ ! -x "$REPO/bin/pMarineViewer" ]; then
+    echo "ERROR: $REPO/bin/pMarineViewer not found - build the repo first (./build.sh)." >&2
+    exit 2
 fi
 
 set -euo pipefail

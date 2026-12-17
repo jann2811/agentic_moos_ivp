@@ -1,0 +1,47 @@
+{
+  "_doc": "Golden-screenshot tests for alogview and geoview, the two siblings of pMarineViewer that share lib_marineview. They must not change while we rework pMarineViewer (SPEC.md A8). Each scene starts one app on a fixed input under Xvfb and takes one screenshot of its main window. Placeholders in args/files: {repo} = repo root, {here} = this directory.",
+
+  "xvfb_screen": "1280x1024x24",
+
+  "scenes": [
+    {
+      "name": "alogview_survey",
+      "_doc": "s1_alpha survey replayed at t=250 s: background image, vehicle, trail, waypoint polygon, track/next point, the two log plots. View comes from the REGION_INFO line in the fixture.",
+      "files": ["{here}/fixtures/s1_alpha.alog"],
+      "args": ["alogview", "s1_alpha.alog", "--geometry=small", "--nowtime=250"],
+      "window_name": "^alogview",
+      "window": { "width": 980, "height": 770 }
+    },
+    {
+      "name": "geoview_testfile",
+      "_doc": "geoview on its own test file with the default background image (MIT_SP.tif from ivp/data).",
+      "files": ["{repo}/ivp/src/app_geoview/testfile.txt"],
+      "args": ["geoview", "testfile.txt"],
+      "window_name": "^geoview",
+      "window": { "width": 900, "height": 800 }
+    },
+    {
+      "name": "geoview_noimg",
+      "_doc": "geoview -noimg, the manual check named in CLAUDE.md: window frame, menus, text fields and an empty map.",
+      "files": ["{repo}/ivp/src/app_geoview/testfile.txt"],
+      "args": ["geoview", "testfile.txt", "-noimg"],
+      "window_name": "^geoview",
+      "window": { "width": 900, "height": 800 }
+    }
+  ],
+
+  "timing": {
+    "startup_timeout": 30,
+    "settle_before_capture": 2.0,
+    "stable_grab_interval": 0.5,
+    "stable_grab_tries": 20
+  },
+
+  "_doc_masks": "Rects excluded from comparison ('*' = every image). None needed so far: both apps render static input.",
+  "masks": {},
+
+  "_doc_thresholds": "Max allowed differing pixels per image. run.sh --measure 5 (2026-12-11, WSL2 Xvfb + Mesa llvmpipe): 0 px between runs for every image. Smallest seeded bug: 34 px (seglist vertex 1 px bigger). 5 (same as the pMarineViewer harness) leaves room for small rasteriser differences on another machine and still catches that bug; see README.md.",
+  "thresholds": {
+    "default": 5
+  }
+}

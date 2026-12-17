@@ -35,6 +35,13 @@ mis
 .venv/
 tests/visual/.work/
 tests/visual/actual/*.png
+tests/visual/golden/*.png
 tests/visual/diff/*
 !tests/visual/diff/.gitkeep
+tests/visual/siblings/.work/
+tests/visual/siblings/.rebuild.log
+tests/visual/siblings/actual/*.png
+tests/visual/siblings/golden/*.png
+tests/visual/siblings/diff/*
+!tests/visual/siblings/diff/.gitkeep
 **/__pycache__/

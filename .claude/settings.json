@@ -7,22 +7,71 @@
       "Bash(./build-check.sh)",
       "Bash(./build-utests.sh)",
       "Bash(make -C build/ivp *)",
-      "Bash(utest *)",
-      "Bash(./alltest.sh)",
       "Bash(git status *)",
       "Bash(git diff *)",
       "Bash(git log *)",
-      "Bash(git show *)"
+      "Bash(git show *)",
+      "Bash(tests/visual/run.sh *)",
+      "Bash(tests/visual/siblings/run.sh *)"
     ],
     "ask": [
       "Edit(/ivp/src/lib_marineview/**)",
       "Edit(/ivp/src/app_alogview/**)",
-      "Edit(/ivp/src/app_geoview/**)"
+      "Edit(/ivp/src/app_geoview/**)",
+      "Edit(/.claude/settings.json)",
+      "Bash(git commit *)",
+      "Bash(kill *)",
+      "Bash(pkill *)",
+      "Bash(killall *)",
+      "Edit(/tests/visual/**)",
+      "Bash(git clean *)",
+      "Bash(git checkout -- *)",
+      "Bash(git checkout .*)",
+      "Bash(git restore *)",
+      "Bash(rm -r*)",
+      "Bash(rm -fr*)",
+      "Bash(utest *)",
+      "Bash(*alltest.sh*)"
     ],
     "deny": [
       "Edit(/docs/licensing/**)",
       "Bash(git push --force*)",
-      "Bash(git reset --hard*)"
+      "Bash(git push * --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * -f*)",
+      "Bash(git push *+*)",
+      "Bash(git -C *)",
+      "Bash(git reset --hard*)",
+      "Bash(kill -- -*)",
+      "Bash(kill * -- -*)",
+      "Bash(kill -* -*)",
+      "Bash(kill 0)",
+      "Bash(kill * 0)",
+      "Edit(/.claude/hooks/**)",
+      "Bash(*--update-golden*)",
+      "Bash(sudo *)",
+      "Bash(curl *)",
+      "Bash(wget *)",
+      "Read(~/.ssh/**)",
+      "Read(~/.claude.json)",
+      "Read(~/.claude/.credentials.json)",
+      "Read(//mnt/**)",
+      "Edit(~/.ssh/**)",
+      "Edit(~/.bashrc)",
+      "Edit(//mnt/**)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/siblings_guard.py\" stop",
+            "timeout": 1800
+          }
+        ]
+      }
     ]
   }
 }
