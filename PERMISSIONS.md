@@ -1,6 +1,6 @@
 # Agent permissions
 
-*Written by Claude Code (Claude Opus 5.5). Jann Heritier checked it and changed the relevant parts.*
+*Written by Claude Code (Claude Opus 5.5). We both checked it and changed the relevant parts.*
 
 What the coding agent (Claude Code) may do in this repo, and why. The rules live in
 `.claude/settings.json`, which can't hold comments, so the reasons are written down here.
@@ -35,7 +35,7 @@ builds and tests execute code that the agent may have just edited (see "Known ga
 | `Bash(tests/visual/run.sh *)` | pMarineViewer screenshot test (SPEC A1), run after every GUI change, so a prompt each time would only slow us down. A normal run writes only to gitignored folders. `--update-golden` stays denied, because `deny` beats `allow`. |
 | `Bash(tests/visual/siblings/run.sh *)` | Same for alogview and geoview (A8). One mode does write a tracked file: `--make-fixture` regenerates `fixtures/s1_alpha.alog`. That shows up in `git status`, and the hook names it. |
 
-## ask: a human confirms each time (17)
+## ask: a human confirms each time (18)
 
 Allowed in principle, but each call changes something that is hard to undo or has to stay the same.
 
@@ -50,6 +50,7 @@ Allowed in principle, but each call changes something that is hard to undo or ha
 | `Bash(pkill *)` | Kills by name, so it can hit our own pMarineViewer, MOOSDB or an unrelated mission. Same incident. |
 | `Bash(killall *)` | Same as `pkill`. |
 | `Edit(/tests/visual/**)` | Both screenshot harnesses, pMarineViewer (SPEC A1) and alogview/geoview (A8). Three things in there can make a visual change "pass": the goldens (only humans regenerate them, SPEC rule), the thresholds and masks in `config.json`, and the test code itself (`compare.py`, `capture.py`, `run.sh`). Running the tests doesn't trigger this rule, because the scripts write their output themselves. This rule is the main protection for these files: the hook only reports afterwards that they changed. |
+| `Edit(/tests/metrics/**)` | The metric testing harness. Three things in there can make a change "pass": the baselines (only humans regenerate them, SPEC rule) and the test code itself (`screen_metrics.py`, `shortcuts.py`, `test_metrics.py`, `run.sh`). Running the tests doesn't trigger this rule, because the scripts write their output themselves. This rule is the main protection for these files: the hook only reports afterwards that they changed. |
 | `Bash(git clean *)` | Deletes untracked files for good, e.g. uncommitted new tests  |
 | `Bash(git checkout -- *)` | Overwrites uncommitted changes to the named files with no way back. |
 | `Bash(git checkout .*)` | Same, for the whole worktree (`git checkout .`). |
@@ -59,7 +60,7 @@ Allowed in principle, but each call changes something that is hard to undo or ha
 | `Bash(utest *)` | Runs one unit-test `cases.utf` file, and with it whatever command that file names in `cmd=`. A human checks the file first. |
 | `Bash(*alltest.sh*)` | `ivp/src_unit_tests/alltest.sh` runs all IvP unit tests (CI step) through `utest`, so the same applies. The pattern matches the script however it is called. |
 
-## deny: never, not even when asked in a session (25)
+## deny: never, not even when asked in a session (27)
 
 Edit `settings.json` yourself if you really need one of these.
 
@@ -90,6 +91,8 @@ Edit `settings.json` yourself if you really need one of these.
 | `Edit(~/.ssh/**)` | A changed key or SSH config could lock us out or send pushes to another server. |
 | `Edit(~/.bashrc)` | Runs in every new terminal, so a line added there would keep running after the session. `tests/visual/run.sh` also runs a part of it. |
 | `Edit(//mnt/**)` | Nothing in this project belongs on the Windows drives, and git can't undo changes there. |
+| `Edit(/tests/visual/golden/**)` | Never allow to edit the golden files of the visual regression testing, as it is important that we don't want to change them at all. |
+| `Edit(/tests/metrics/baseline/**)` | Never allow to edit the baseline files of the metric testing, as it is important that we don't want to change them at all. |
 
 ## Hook: `.claude/hooks/siblings_guard.py`
 
@@ -112,6 +115,26 @@ Settings rules mostly see the command text. The hook looks at what actually chan
 
 Tests: `python3 tests/hooks/test_siblings_guard.py`. Details: `tests/visual/siblings/README.md`.
 
+## Hook: `.claude/hooks/metrics_guard.py`
+
+Works like the siblings guard: it only reports and never blocks an edit or reverts a file. The result is **PASS**, **FAIL** or **could not run**.
+
+| Event | What it does | Why |
+|---|---|---|
+| `Stop` (timeout 30 min) | If a watched file changed since the last check, it does four things. It rebuilds pMarineViewer and takes fresh screenshots with `tests/visual/run.sh`. It runs `tests/metrics/run.sh --test` and `tests/metrics/run.sh tests/visual/actual`. Then it compares the measured values with `tests/metrics/baseline/`. On FAIL or "could not run", the agent is told once, and the user sees the result after every turn until it passes. | GUI changes must not make the UI worse without anyone noticing, and the shortcuts must stay exactly the same (CLAUDE.md). |
+
+- **FAIL means:**
+  - Any shortcut was added or removed.
+  - The self-tests fail.
+  - Compared with the baseline, a screenshot has more overlapping widgets, more cut-off widgets, more text collisions, more distinct font sizes, or more text lines below WCAG AA.
+  - Fewer vehicles were found, the map share dropped by more than 0.5 points, or the vehicle fill contrast is below 3:1.
+  - The rules are the `RULES` list in the hook.
+- **Watches:**
+  - Sources: `ivp/src/pMarineViewer`, all `ivp/src/lib_*` and `ivp/src/CMakeLists.txt`.
+  - Test files: `tests/metrics/` (including the baseline), the pMarineViewer capture files in `tests/visual/`, `.claude/hooks/` and `.claude/settings.json`. If one of these changed, the message names it.
+- **State and locking:** the state is kept in `<git-dir>/metrics-guard.json`. The hook takes the same lock as the siblings guard, so the two never run `make` in `build/ivp` at the same time.
+- **Kill switch:** `METRICS_GUARD_DISABLE=1`.
+
 ## Known gaps and proposed changes
 
 The rules match command text, so these get through today:
@@ -124,4 +147,3 @@ The rules match command text, so these get through today:
 | Hook switched off through Bash | A script that overwrites `.claude/hooks/siblings_guard.py` or removes its entry from `settings.json`. The hook can't report that it was disabled itself | Accepted: both files are in git, so the change shows up in `git status` and in review. |
 | `sudo` inside a script | A script that calls `sudo`. The `sudo` rule only sees the command the agent types | Done for our own scripts: `tests/visual/run.sh` no longer calls `sudo mount` (2026-12-12). It starts Xvfb without the file socket, as `siblings/run.sh` does. |
 | Network access other than `curl` and `wget` | A Python script that opens a connection | Accepted: the rules only match command text, so they can't stop this. |
-

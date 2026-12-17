@@ -58,7 +58,10 @@ first create your own set, once, from an unchanged `main`, **before you change a
 ```bash
 tests/visual/run.sh --update-golden
 tests/visual/siblings/run.sh --update-golden
+tests/metrics/run.sh --write-baseline      # needs the pMarineViewer goldens from the first line
 ```
+
+The metrics baseline (`tests/metrics/baseline/`) is not in git either, for the same reason.
 
 Then run the tests:
 
@@ -67,6 +70,7 @@ Then run the tests:
 | `./build-utests.sh && (cd ivp/src_unit_tests && ./alltest.sh)` | IvP unit tests, as in CI |
 | `tests/visual/run.sh` | pMarineViewer looks the same as your golden screenshots |
 | `tests/visual/siblings/run.sh` | alogview and geoview, which share code with pMarineViewer, still look the same |
+| `tests/metrics/run.sh` | UI metrics (shortcuts, map share, overlaps, font sizes, contrast) compared with the baseline; see `tests/metrics/README.md` |
 
 - `alltest.sh` lists four failed tests (`testLeftTurn`, `testIncIntString`, `testConvexHull`,
   `testBearingMinMaxToPoly`). They are marked as allowed to fail, so what counts is the exit code (`echo $?`), which must be 0.

@@ -45,3 +45,5 @@ tests/visual/siblings/golden/*.png
 tests/visual/siblings/diff/*
 !tests/visual/siblings/diff/.gitkeep
 **/__pycache__/
+tests/metrics/out/
+tests/metrics/baseline/

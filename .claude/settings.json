@@ -24,6 +24,7 @@
       "Bash(pkill *)",
       "Bash(killall *)",
       "Edit(/tests/visual/**)",
+      "Edit(/tests/metrics/**)",
       "Bash(git clean *)",
       "Bash(git checkout -- *)",
       "Bash(git checkout .*)",
@@ -58,7 +59,9 @@
       "Read(//mnt/**)",
       "Edit(~/.ssh/**)",
       "Edit(~/.bashrc)",
-      "Edit(//mnt/**)"
+      "Edit(//mnt/**)",
+      "Edit(/tests/visual/golden/**)",
+      "Edit(/tests/metrics/baseline/**)"
     ]
   },
   "hooks": {
@@ -69,7 +72,12 @@
             "type": "command",
             "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/siblings_guard.py\" stop",
             "timeout": 1800
-          }
+          },
+	  {
+	    "type": "command",
+	    "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/metrics_guard.py\" stop",
+	    "timeout": 1800
+	  }
         ]
       }
     ]
