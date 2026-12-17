@@ -5,20 +5,20 @@
 Every program and MCP server our agent setup uses or can reach, with its version. What the agent may do with
 them is in [PERMISSIONS.md](PERMISSIONS.md).
 
-Machine: Ubuntu 24.04.5 LTS under WSL2. Maximilian von Neukirch's versions: **still to be added**.
+Machine: Ubuntu 24.04.5 LTS under WSL2. Maximilian von Neukirch's versions: Ubuntu 26.04.1 LTS (native).
 
 ## Coding agent
 
 | Tool | Version | Notes |
 |---|---|---|
 | Claude Code, VS Code extension | 2.1.345 | Used for all of Jann's logged sessions (2.1.337 until 2026-12-10). Brings its own CLI in the same version. Model: Claude Opus 5.5 (`claude-opus-5-5`), in auto mode. |
-| Claude Code, terminal CLI | 2.1.339 | Installed separately. Not used for any of them. |
-| VS Code | 1.150.0 | Host for the extension. |
+| Claude Code, terminal CLI | v2.1.351 | Used for all of Maximilian's logged sessions. Model: Claude Opus 5.5 (`claude-opus-5-5`), in plan mode. |
+| VS Code | 1.150.0 | Host for the extension (Jann). |
+| Zed | 1.31.0 | Used for all manual work that has not be done in claude code (Maximilian). |
 
 ## MCP servers
 
-The repo needs none of them and has no `.mcp.json`, so a clean clone starts without any project MCP server. The
-servers below come from Jann's personal setup. The agent can reach them, but none of Jann's logged sessions in this repo has called one.
+The repo needs none of them and has no `.mcp.json`, so a clean clone starts without any project MCP server. The servers below are present in both of our setups, except VSCode specific ones (Jann) and graft (Maximilian). They may not be used during the project, but since they are pinstalled and may be used during the course of this project, we include them here.
 
 | Server | Version | Where it comes from | What it can reach |
 |---|---|---|---|
@@ -27,6 +27,7 @@ servers below come from Jann's personal setup. The agent can reach them, but non
 | `claude-artifacts` | no separate version shown | Provided by the Claude Code session | Publishes pages to claude.ai, private by default. |
 | `claude-vscode` | no separate version shown | Provided by the VS Code session | Reads editor diagnostics, open editors and terminal commands. |
 | `easel` | no separate version shown | Claude Code plugin `cc-plugin-easel` | Draws charts in the chat. |
+| `graft` | v0.3.1 | https://github.com/AEndrix03/Graft.git | Reduces token usage by doing efficient tree-based project (file) management |
 
 ## Command-line tools
 
@@ -39,6 +40,7 @@ servers below come from Jann's personal setup. The agent can reach them, but non
 | GCC | 13.3.0 | Build |
 | patch | 2.7.6 | Build (PROJ patch in MOOSGeodesy) |
 | Python | 3.12.3 | Screenshot tests, the hook and its tests |
+| Pip | 25.1.1 | Package management for Python dependencies |
 | Pillow | 13.0.0 | Screenshot capture and comparison, in `.venv` (`tests/visual/requirements.txt` asks for `>=11`) |
 | Xvfb | 21.1.12 | Virtual display for the screenshot tests |
 | xdotool | 3.20160805.1 | Finds and controls windows in the screenshot tests |
