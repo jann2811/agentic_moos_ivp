@@ -95,13 +95,15 @@ It asks once whether you trust the folder. After that it loads these files by it
 | [CLAUDE.md](./CLAUDE.md) | Project knowledge and rules for the agent |
 | [.claude/settings.json](./.claude/settings.json) | What it may do without asking, what it must ask for, and what is blocked. Reasons in [PERMISSIONS.md](./PERMISSIONS.md) |
 | [.claude/hooks/siblings_guard.py](./.claude/hooks/siblings_guard.py) | Runs the alogview/geoview screenshot test when the agent finishes a turn and a watched file has changed |
+| [.claude/hooks/metrics_guard.py](./.claude/hooks/metrics_guard.py) | Same trigger, for pMarineViewer: rebuilds it, takes fresh screenshots and compares the UI metrics and the shortcut list with `tests/metrics/baseline/`. It fails if a shortcut was added or removed or a metric got worse |
 
 The repo needs no MCP servers or API keys.
 
 A good first prompt, which changes nothing: *"Run the alogview/geoview screenshot test and explain the result."*
-The end of the first turn takes about 20 seconds longer, because the hook runs its test once. It should then report
-`siblings-guard: alogview and geoview screenshots pass.` If it says the look is UNVERIFIED, the test could not run;
-the usual reason is that step 2 is not finished or that the golden images from step 4 are missing.
+The end of the first turn takes longer, because both hooks run their tests once. They should then report
+`siblings-guard: alogview and geoview screenshots pass.` and `metrics-guard: PASS - UI metrics are not worse than the baseline.`
+If one says UNVERIFIED, its test could not run; the usual reason is that step 2 is not finished, or that the golden
+images or the metrics baseline from step 4 are missing.
 
 ### 6. Make a change
 
