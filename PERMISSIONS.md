@@ -13,7 +13,7 @@ the session's permission mode: normally the agent asks; in auto mode a classifie
 rules cover every file-writing tool (Edit, Write, MultiEdit). Paths that start with `/` are relative to
 the repo root. `Bash(...)` rules match the command text, so they are a speed bump, not a sandbox (see
 "Known gaps"). That's why a hook checks the most important requirement (alogview and geoview
-look the same) a second time, on the result instead of the command.
+change only on purpose) a second time, on the result instead of the command.
 
 ## allow: runs without asking (12)
 
@@ -41,8 +41,8 @@ Allowed in principle, but each call changes something that is hard to undo or ha
 
 | Rule | Why |
 |---|---|
-| `Edit(/ivp/src/lib_marineview/**)` | Shared base of pMarineViewer, alogview and geoview. CLAUDE.md says pMarineViewer changes go in `ivp/src/pMarineViewer/`; an edit here changes all three apps (SPEC A8). |
-| `Edit(/ivp/src/app_alogview/**)` | alogview must stay unchanged (A8). It's out of scope, so an edit there is almost always a mistake. |
+| `Edit(/ivp/src/lib_marineview/**)` | Shared base of pMarineViewer, alogview and geoview. CLAUDE.md says pMarineViewer changes go in `ivp/src/pMarineViewer/`; an edit here changes all three apps. That is sometimes intended, so a human decides; the sibling screenshots then show whether only the intended part changed (SPEC A8). |
+| `Edit(/ivp/src/app_alogview/**)` | alogview changes only on purpose (A8). A pMarineViewer change rarely needs an edit there, so a human checks that it's intended. |
 | `Edit(/ivp/src/app_geoview/**)` | Same as alogview. |
 | `Edit(/.claude/settings.json)` | The agent must not loosen its own permissions without anyone noticing. |
 | `Bash(git commit *)` | Commits go out under our names and are graded. A human reviews the diff and the message first. |

@@ -1,7 +1,8 @@
 # Golden screenshots for alogview and geoview
 
-alogview and geoview share `lib_marineview` with pMarineViewer. We change pMarineViewer, these two must keep
-their look (SPEC.md, criterion A8). This harness starts each app on a fixed input under Xvfb, grabs its main
+alogview and geoview share `lib_marineview` with pMarineViewer. We change pMarineViewer; some of those changes will
+probably have to go into `lib_marineview` and change these two as well. They may only change on purpose (SPEC.md,
+criterion A8): for an intended change the diff images must show only that change, and a human then regenerates the goldens. This harness starts each app on a fixed input under Xvfb, grabs its main
 window and compares it with `golden/` (comparison code: `../compare.py`, shared with the pMarineViewer harness).
 
 ```bash

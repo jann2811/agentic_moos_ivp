@@ -19,7 +19,7 @@ Each criterion names the check that decides it. *(planned)* = check is written d
 | A5 | Layout is sound | layout check *(planned)*: widget rects read in a test build, 4 sizes × 3 InfoCast layouts × {AppCast, RealmCast} | **0** overlapping or cut-off widgets in all 24 combos. Sizes: 700×500 (min), 800×600 (`xsmall`), 1000×750 (`small`), `full_screen=true` |
 | A6 | Extracted logic is correct | `ivp/src_unit_tests` testers (`utest`) *(planned)*: screen↔map, zoom toward cursor, scale-bar length, contrast | all cases pass; zoom toward cursor keeps the map point under the cursor within 1 px |
 | A7 | Theme is readable | contrast tester (A6) over every text/background pair of each theme | WCAG contrast ≥ **4.5:1** for text, ≥ 3:1 for vehicle shapes vs. map background |
-| A8 | alogview and geoview unchanged | `tests/visual/siblings/run.sh --rebuild`: golden screenshots of alogview (s1_alpha fixture log) and geoview (`testfile.txt`, with and without image); plus `git diff main -- ivp/src/lib_marineview ivp/src/app_alogview ivp/src/app_geoview` to see if shared code changed at all | all 3 images ≤ **5 px** different (measured noise 0 px; seeded bugs of 34 px and 654 px caught), on every PR that touches shared code |
+| A8 | alogview and geoview change only on purpose | `tests/visual/siblings/run.sh --rebuild`: golden screenshots of alogview (s1_alpha fixture log) and geoview (`testfile.txt`, with and without image); plus `git diff main -- ivp/src/lib_marineview ivp/src/app_alogview ivp/src/app_geoview` to see if shared code changed at all | all 3 images ≤ **5 px** different (measured noise 0 px; seeded bugs of 34 px and 654 px caught), on every PR that touches shared code. If the PR changes alogview/geoview on purpose (e.g. a fix in `lib_marineview` that all three apps should get): the diff images show **only** the intended change, both of us check them, and a human then regenerates the goldens (rule below) |
 | A9 | Builds and CI stay green | `.github/workflows/build.yml` (Ubuntu 24.04, macOS Intel + arm64) | all jobs green; no C++ newer than C++11 in `ivp/` |
 | A10 | Old missions still run | `ivp/missions/s1_alpha` and `m2_berta` launched with unchanged `.moos` files | no new config warnings in the pMarineViewer appcast; all old params accepted |
 | A11 | Users do better (headline, slice 6) | user study, fixed protocol below | raw success counts and times reported per task, old vs. new; no threshold, no significance claims (n = 6–8) |
@@ -45,7 +45,9 @@ half the participants start with the old GUI, half with the new one (assignment 
 
 ## Out of scope
 
-- Any visible change to alogview and geoview; changes to MOOS core or other apps.
+- Changing the look of alogview and geoview as a goal of its own. Some pMarineViewer changes will probably have to go into the shared
+  `lib_marineview` and so change them too; that is allowed, but only on purpose and checked with their golden screenshots (A8).
+  Changes to MOOS core or other apps.
 - Native Windows; testing on real macOS hardware (CI macOS builds only; no macOS screenshots).
 - Replacing FLTK 1.3 or fixed-function OpenGL; HiDPI; translations.
 - New MOOS variables or a changed meaning for existing ones.

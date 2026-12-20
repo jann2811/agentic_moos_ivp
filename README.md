@@ -69,7 +69,7 @@ Then run the tests:
 |---|---|
 | `./build-utests.sh && (cd ivp/src_unit_tests && ./alltest.sh)` | IvP unit tests, as in CI |
 | `tests/visual/run.sh` | pMarineViewer looks the same as your golden screenshots |
-| `tests/visual/siblings/run.sh` | alogview and geoview, which share code with pMarineViewer, still look the same |
+| `tests/visual/siblings/run.sh` | alogview and geoview, which share code with pMarineViewer, look the same, or differ only where you meant them to |
 | `tests/metrics/run.sh` | UI metrics (shortcuts, map share, overlaps, font sizes, contrast) compared with the baseline; see `tests/metrics/README.md` |
 
 - `alltest.sh` lists four failed tests (`testLeftTurn`, `testIncIntString`, `testConvexHull`,
@@ -106,13 +106,14 @@ the usual reason is that step 2 is not finished or that the golden images from s
 ### 6. Make a change
 
 1. Create a branch: `git switch -c my-change`.
-2. Edit the code in [ivp/src/pMarineViewer/](./ivp/src/pMarineViewer/). Stay out of `ivp/src/lib_marineview/`, because alogview and geoview use it too.
+2. Edit the code in [ivp/src/pMarineViewer/](./ivp/src/pMarineViewer/). Change `ivp/src/lib_marineview/` only if alogview and geoview, which use it too, should change as well. Then run `tests/visual/siblings/run.sh --rebuild` and check in its `diff/` images that only the intended change shows up.
 3. Rebuild only the viewer, which takes seconds: `make -C build/ivp pMarineViewer`.
 4. Run `tests/visual/run.sh`. If you changed the look on purpose, it fails, and the images in `tests/visual/diff/` show what changed.
 5. Open a pull request to `main`. CI builds it on Ubuntu and macOS and runs the unit tests, but not the screenshot tests.
 
 For a change of look that you intended, attach the images from `tests/visual/diff/` to the pull request. Once it is
-approved, everyone makes a new set on their own machine with `tests/visual/run.sh --update-golden`. Only a person does
+approved, everyone makes a new set on their own machine with `tests/visual/run.sh --update-golden`. The same goes for
+alogview and geoview (`tests/visual/siblings/diff/`, `tests/visual/siblings/run.sh --update-golden`). Only a person does
 this, never the agent. The golden images are not committed.
 
 ## Installation

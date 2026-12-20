@@ -19,7 +19,7 @@ This repo is a fork (`github.com/jann2811/moos-ivp-gui`) for a course project (m
 - **Must not break:**
   - The default left click still posts `MVIEWER_LCLICK` with the right coordinates (`PMV_Viewer.cpp`).
   - All ~120 shortcuts stay the same. A shortcut dump taken before and after must show 0 changes.
-  - alogview and geoview stay unchanged (see the pMarineViewer rule under "Marine viewers" below).
+  - alogview and geoview change only on purpose. Some changes will probably have to go into the shared `lib_marineview` and so change them too; then their golden screenshots (`tests/visual/siblings/run.sh`) must show only the intended change (see the pMarineViewer rule under "Marine viewers" below).
   - CI on Ubuntu and macOS stays green.
 - **Tests we are building:**
   - An Xvfb harness with layout checks at four window sizes × all three InfoCast layouts: 0 overlapping or cut-off widgets.
@@ -103,7 +103,7 @@ These three GUI apps are siblings. None of them depends on another, but all thre
 1. Change it in `PMV_GUI`/`PMV_Viewer`: add menu items in `PMV_GUI::augmentMenu()`; change inherited ones with `removeMenuItem()`/`setMenuAttrib()`/`setMenuItemColor()`; override the virtuals (`draw`, `handle`, `setParam`, `cb_Zoom_i`, `cb_HandleUpDown_i`, `cb_HandleLeftRight_i`, `updateXY`); handle new params in `PMV_Viewer::setParam()` before it falls back to the base class.
 2. If a base routine isn't virtual (for example, how a shape type is drawn), copy it into `PMV_Viewer` under a new name and call that copy.
 3. Only if 1 and 2 won't work: add an opt-in hook or parameter to `lib_marineview` whose default keeps today's behaviour, and switch it on only from pMarineViewer.
-4. Change shared behaviour in `lib_marineview` (or the libs under it) only when all three apps are meant to change. Then build `pMarineViewer`, `alogview` and `geoview`, and check alogview (e.g. on `ivp/src/app_alogscan/test.alog`) and geoview (`geoview ivp/src/app_geoview/testfile.txt -noimg`) by hand for regressions.
+4. Change shared behaviour in `lib_marineview` (or the libs under it) only when all three apps are meant to change. Then run `tests/visual/siblings/run.sh --rebuild`. It will fail; check in its `diff/` images that only the intended change shows up in alogview and geoview, and tell the user what changed. Never regenerate the goldens yourself: a human does that after reviewing the diff images (SPEC.md, rule for golden images).
 
 ### Missions
 `ivp/missions/` and `ivp/missions-minicourse/` hold runnable example missions. Each has a `.moos` file (process config), a `.bhv` file (helm behaviors) and a `launch.sh`. Run one with `cd ivp/missions/s1_alpha && ./launch.sh 10` (the number sets time warp; `--nogui` skips the viewer). Larger missions template their `.moos`/`.bhv` files through `nsplug`, which writes `targ_*` files. Generated logs and `targ_*` files are gitignored.
